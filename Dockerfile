@@ -14,18 +14,17 @@
 
 FROM registry.k8s.io/build-image/debian-base:bookworm-v1.0.8 AS deps
 
-RUN apt update && apt upgrade -y && apt-mark unhold libcap2 && clean-install ca-certificates mount nfs-common netbase tar gzip
+RUN apt update && apt upgrade -y && apt-mark unhold libcap2 && clean-install ca-certificates mount nfs-common netbase
 
 # Collect only what the driver runs, and the shared libraries it needs:
 # - mount and umount, and the NFS mount helpers
-# - rpc.statd for NFSv3 locking: mount.nfs starts it with start-statd, a shell script that uses flock and cat
-# - tar and gzip for snapshots: tar runs gzip through sh
+# - rpc.statd for NFSv3 locking: mount.nfs starts it with start-statd, an sh script that uses flock and cat
 # The dpkg record of each package a file comes from is kept, so that vulnerability scanners still see it.
 COPY hack/collect-image-files.sh /collect-image-files.sh
 RUN /collect-image-files.sh /rootfs \
         /bin/mount /bin/umount /sbin/mount.nfs /sbin/mount.nfs4 /sbin/umount.nfs /sbin/umount.nfs4 \
         /sbin/rpc.statd /usr/sbin/start-statd /usr/bin/flock /bin/cat /var/lib/nfs /etc/nfs.conf \
-        /bin/tar /bin/gzip /bin/sh \
+        /bin/sh \
         /etc/netconfig /etc/protocols /etc/services /etc/passwd /etc/group /etc/ssl/certs/ca-certificates.crt
 
 FROM scratch
